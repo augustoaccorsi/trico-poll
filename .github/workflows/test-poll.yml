@@ -42,7 +42,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           GH_HOST: github.com
         run: |
-          ls auth_info_baileys/pre-key-* 2>/dev/null | sort -V | head -n -30 | xargs rm -f 2>/dev/null || true
-          rm -f auth_info_baileys/session-* 2>/dev/null || true
+          ls auth_info_baileys/pre-key-* 2>/dev/null | sort -V | head -n -10 | xargs rm -f 2>/dev/null || true
+          rm -f auth_info_baileys/session-* auth_info_baileys/sender-key-* 2>/dev/null || true
           NEW_SESSION=$(tar -czf - -C auth_info_baileys . | base64 -w 0)
+          SIZE=${#NEW_SESSION}
+          echo "Session size: $SIZE bytes (limit: 65536)"
+          if [ "$SIZE" -gt 65000 ]; then
+            echo "ERROR: Session size $SIZE bytes exceeds GitHub secret limit."
+            exit 1
+          fi
           echo "$NEW_SESSION" | gh secret set WA_SESSION -R ${{ github.repository }}
